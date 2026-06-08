@@ -1,7 +1,7 @@
 const express = require('express');
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(express.json());
@@ -10,11 +10,14 @@ app.use(express.json());
 app.use((req, res, next) => {
     const time = new Date().toLocaleTimeString();
 
-    console.log(
-        `[${req.method}] ${req.url} - ${time}`
-    );
+    console.log(`[${req.method}] ${req.url} - ${time}`);
 
     next();
+});
+
+// Home Route
+app.get('/', (req, res) => {
+    res.send('Welcome to Data Hub API!');
 });
 
 // In-Memory Database
@@ -27,12 +30,9 @@ app.get('/posts', (req, res) => {
 
 // GET SINGLE POST
 app.get('/posts/:id', (req, res) => {
-
     const id = parseInt(req.params.id);
 
-    const post = blogPosts.find(
-        post => post.id === id
-    );
+    const post = blogPosts.find(post => post.id === id);
 
     if (!post) {
         return res.status(404).json({
@@ -45,7 +45,6 @@ app.get('/posts/:id', (req, res) => {
 
 // CREATE POST
 app.post('/posts', (req, res) => {
-
     const newPost = req.body;
 
     blogPosts.push(newPost);
@@ -58,7 +57,6 @@ app.post('/posts', (req, res) => {
 
 // UPDATE POST
 app.put('/posts/:id', (req, res) => {
-
     const id = parseInt(req.params.id);
 
     const index = blogPosts.findIndex(
@@ -81,8 +79,17 @@ app.put('/posts/:id', (req, res) => {
 
 // DELETE POST
 app.delete('/posts/:id', (req, res) => {
-
     const id = parseInt(req.params.id);
+
+    const postExists = blogPosts.some(
+        post => post.id === id
+    );
+
+    if (!postExists) {
+        return res.status(404).json({
+            message: 'Post not found'
+        });
+    }
 
     blogPosts = blogPosts.filter(
         post => post.id !== id
@@ -95,7 +102,6 @@ app.delete('/posts/:id', (req, res) => {
 
 // LOGIN ROUTE
 app.post('/login', (req, res) => {
-
     const { username, password } = req.body;
 
     if (username && password) {
@@ -107,6 +113,14 @@ app.post('/login', (req, res) => {
 
     res.status(400).json({
         message: 'Invalid Credentials'
+    });
+});
+
+// Health Check Route
+app.get('/health', (req, res) => {
+    res.json({
+        status: 'OK',
+        message: 'Server is running'
     });
 });
 
